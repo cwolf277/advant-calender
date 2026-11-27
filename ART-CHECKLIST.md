@@ -10,6 +10,11 @@ a placeholder.
 - Names must match exactly: lowercase, with dashes instead of spaces.
 - Square drawings work best for everything except the characters' canvas rules below.
 
+## Logo (optional)
+| Done | File | What |
+|---|---|---|
+| ☐ | `logo.png` | The "Moodle's Advent" title drawing. Any size, wide shape. Replaces the text logo at the top. |
+
 ## Characters + accessories (most important)
 
 Characters and accessories are stacked on top of each other, so they must line up:

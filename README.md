@@ -1,4 +1,4 @@
-# Advent Calendar 🎄
+# Moodle’s Advent 🎄
 
 A digital advent calendar game. A new door opens each day from December 1st.
 Players pick a character, play a little activity behind each door, collect
@@ -19,7 +19,8 @@ points and compete on the leaderboard.
 |---|---|
 | `index.html`, `style.css` | The page and its look |
 | `js/days.js` | What happens behind each door (titles, choices, animations) |
-| `js/app.js` | Calendar, leaderboard, page switching |
+| `js/house.js` | The advent house drawing: one house per week, windows and front door are the doors |
+| `js/app.js` | Home page, leaderboard, page switching |
 | `js/art.js` | Artwork names and placeholders |
 | `art/` | Molly's drawings go here (see [ART-CHECKLIST.md](ART-CHECKLIST.md)) |
 

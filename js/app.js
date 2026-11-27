@@ -2,6 +2,7 @@ import { api } from './api.js';
 import { h, toast } from './util.js';
 import { characterEl } from './art.js';
 import { DAYS, renderChoiceDay } from './days.js';
+import { houseEl, WEEKS } from './house.js';
 
 // ---------------------------------------------------------------- state
 const params = new URLSearchParams(location.search);
@@ -45,84 +46,60 @@ async function refresh() {
 
 // ---------------------------------------------------------------- header
 function renderHeader() {
-  const el = document.getElementById('player-bar');
-  el.replaceChildren();
-  if (S.testMode) {
-    document.getElementById('test-banner').hidden = false;
-  }
-  if (!S.player) return;
-  el.append(
-    h('button', { class: 'player-chip', onclick: () => (location.hash = '') },
-      characterEl(S.player.character, S.player.accessory, 'mini-character'),
-      h('span', { class: 'player-name' }, S.player.name),
-      h('span', { class: 'player-points' }, `★ ${S.player.points}`)));
+  if (S.testMode) document.getElementById('test-banner').hidden = false;
+}
+
+function playerBar() {
+  const p = S.player;
+  return h('button', { class: 'player-bar', onclick: () => (location.hash = p ? '#leaderboard' : '#day-1') },
+    p ? characterEl(p.character, p.accessory, 'mini-character') : null,
+    h('span', { class: 'player-name' }, p ? p.name : 'No character yet'),
+    h('span', { class: 'player-points' }, h('span', { class: 'star', 'aria-hidden': 'true' }, '★'), p ? p.points : 0));
 }
 
 // ---------------------------------------------------------------- home
-// Doors are scattered like a real advent calendar.
-// (This order tiles with no gaps on both phone and computer layouts.)
-const DOOR_ORDER = [7, 17, 22, 15, 2, 6, 20, 11, 10, 14, 24, 13, 4, 9, 21, 23, 1, 3, 16, 12, 5, 18, 19, 8];
+let shownWeek = null;
 
 function renderHome() {
+  document.body.classList.add('is-home');
   const main = document.getElementById('app');
   const start = new Date(`${S.startDate}T00:00:00`);
   const fmt = (d) => new Date(start.getTime() + (d - 1) * 86400000).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  const currentWeek = Math.min(3, Math.max(0, Math.floor((Math.max(S.day, 1) - 1) / 7)));
+  if (shownWeek == null) shownWeek = currentWeek;
 
-  const intro = S.day < 1
-    ? h('div', { class: 'card center' },
-      h('h2', {}, 'The calendar opens December 1st'),
-      h('p', {}, 'Come back then to open Door 1 and choose your character!'),
-      countdown())
+  const status = S.day < 1
+    ? h('div', { class: 'status' }, h('p', { class: 'status-title' }, 'Doors open December 1st!'), countdown())
     : !S.player
-      ? h('div', { class: 'card center' },
-        h('h2', {}, 'Welcome!'),
-        h('p', {}, 'A new surprise behind every door this December. Collect points, play along, and bring a little joy.'),
-        h('button', { class: 'btn big', onclick: () => ctx.openDay(1) }, 'Open Door 1'))
-      : h('div', { class: 'card hello' },
-        characterEl(S.player.character, S.player.accessory, 'home-character'),
-        h('div', {},
-          h('h2', {}, `Hi, ${S.player.name}!`),
-          h('p', {}, nextHint()),
-          h('div', { class: 'row' },
-            h('button', { class: 'btn small', onclick: () => (location.hash = '#leaderboard') }, '🏆 Leaderboard'),
-            h('button', { class: 'btn small ghost', onclick: shareLink }, '🔗 Save my link'))));
+      ? h('div', { class: 'status' }, h('p', { class: 'status-title' }, 'Tap Door 1 to choose your character 🎁'))
+      : h('div', { class: 'status' }, h('p', { class: 'status-title' }, nextHint()));
 
-  const grid = h('div', { class: 'calendar' });
-  DOOR_ORDER.forEach((d, i) => {
-    const unlocked = d <= S.day;
-    const opened = !!(S.player && S.player.picks.some((p) => p.day === d));
-    const hasContent = !!DAYS[d];
-    const inside = opened && d === 1
-      ? characterEl(S.player.character, S.player.accessory, 'door-character')
-      : h('span', { class: 'door-icon' }, opened ? (DAYS[d] && DAYS[d].door) || '⭐' : hasContent ? '🎁' : '🎀');
-    const door = h('button', {
-      class: ['door', `p${(i % 6) + 1}`, DOOR_SIZES[d] || '', unlocked ? 'unlocked' : 'locked', opened ? 'opened' : '', d === S.day ? 'today' : ''].join(' '),
-      'aria-label': `Door ${d}${unlocked ? '' : ', opens ' + fmt(d)}`,
-      onclick: () => {
-        if (!unlocked) {
-          door.classList.remove('nope'); void door.offsetWidth; door.classList.add('nope');
-          return toast(`Door ${d} opens ${fmt(d)}. No peeking! 👀`);
-        }
-        if (opened || matchMedia('(prefers-reduced-motion: reduce)').matches) { location.hash = `#day-${d}`; return; }
-        door.classList.add('opening');
-        setTimeout(() => (location.hash = `#day-${d}`), 650);
-      },
-    },
-    h('span', { class: 'door-inside' }, inside),
-    h('span', { class: 'door-flap' },
-      h('span', { class: 'door-number' }, d),
-      !unlocked && h('span', { class: 'door-lock' }, `🔒 ${fmt(d)}`),
-      d === S.day && h('span', { class: 'door-today' }, 'Today!')));
-    grid.append(door);
-  });
+  const houseSlot = h('div', { class: 'house-slot' });
+  const tabs = h('div', { class: 'week-tabs', role: 'tablist' });
+  const drawHouse = () => {
+    tabs.replaceChildren(...WEEKS.map((w, i) => h('button', {
+      class: `week-tab ${i === shownWeek ? 'on' : ''}`, role: 'tab', 'aria-selected': String(i === shownWeek),
+      onclick: () => { shownWeek = i; drawHouse(); },
+    }, w.name)));
+    houseSlot.replaceChildren(houseEl({
+      week: shownWeek, currentDay: S.day, player: S.player, fmt,
+      onOpen: (d) => (location.hash = `#day-${d}`),
+      onLocked: (d) => toast(`Door ${d} opens ${fmt(d)}. No peeking! 👀`),
+    }));
+  };
+  drawHouse();
 
-  main.replaceChildren(intro, h('section', { class: 'board' },
-    h('div', { class: 'board-banner' }, h('span', {}, 'December')),
-    grid));
+  main.replaceChildren(...[
+    h('p', { class: 'tagline' }, 'Collect points to win a prize. Bring some joy!'),
+    playerBar(),
+    status,
+    tabs,
+    houseSlot,
+    S.player ? h('div', { class: 'row center-row' },
+      h('button', { class: 'btn small', onclick: () => (location.hash = '#leaderboard') }, '🏆 Leaderboard'),
+      h('button', { class: 'btn small ghost', onclick: shareLink }, '🔗 Save my link')) : null,
+  ].filter(Boolean));
 }
-
-// A few doors are bigger, like a real advent calendar.
-const DOOR_SIZES = { 24: 'big', 1: 'tall', 6: 'tall', 15: 'tall', 12: 'wide', 18: 'wide' };
 
 function nextHint() {
   for (let d = 1; d <= S.day; d++) {
@@ -199,6 +176,7 @@ async function renderLeaderboard() {
 }
 
 function route() {
+  document.body.classList.remove('is-home');
   const m = location.hash.match(/^#day-(\d+)$/);
   if (m) renderDay(Number(m[1]));
   else if (location.hash === '#leaderboard') renderLeaderboard();
@@ -206,17 +184,6 @@ function route() {
 }
 
 // ---------------------------------------------------------------- start
-(function makeSnow() {
-  const snow = document.querySelector('.snow');
-  if (!snow || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  for (let i = 0; i < 45; i++) {
-    const f = document.createElement('i');
-    const size = 3 + Math.random() * 6;
-    f.style.cssText = `left:${Math.random() * 100}%;width:${size}px;height:${size}px;opacity:${0.4 + Math.random() * 0.6};` +
-      `animation-duration:${8 + Math.random() * 10}s,${3 + Math.random() * 3}s;animation-delay:-${Math.random() * 18}s,-${Math.random() * 3}s;`;
-    snow.append(f);
-  }
-})();
 document.getElementById('exit-test').addEventListener('click', () => {
   store.set('advent_test', null);
   location.href = location.pathname;
