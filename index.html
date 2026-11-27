@@ -5,22 +5,33 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Advent Calendar</title>
   <meta name="description" content="A new holiday surprise behind every door this December.">
-  <meta name="theme-color" content="#b3202a">
+  <meta name="theme-color" content="#0e1f3a">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎄</text></svg>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Gochi+Hand&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Gochi+Hand&family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div class="snow" aria-hidden="true"></div>
+  <div class="scene" aria-hidden="true">
+    <div class="stars"></div>
+    <div class="moon"></div>
+    <svg class="hills" viewBox="0 0 1200 220" preserveAspectRatio="none">
+      <path d="M0 120 Q200 40 420 110 T820 90 T1200 100 V220 H0 Z" fill="#dfe9f3"/>
+      <g fill="#24543f">
+        <path d="M120 112 l22 -60 l22 60 z M150 104 l16 -44 l16 44 z"/>
+        <path d="M930 96 l20 -56 l20 56 z M960 100 l14 -40 l14 40 z M1010 102 l18 -50 l18 50 z"/>
+      </g>
+      <path d="M0 165 Q300 110 600 160 T1200 150 V220 H0 Z" fill="#f4f8fc"/>
+    </svg>
+    <div class="snow"></div>
+  </div>
   <div id="test-banner" class="test-banner" hidden>
     TEST MODE: every door is open and nothing counts toward the real game.
     <button id="exit-test" class="link">Exit test mode</button>
   </div>
   <header class="site-header">
-    <h1><a href="#">Advent Calendar</a></h1>
-    <div class="candy-cane" aria-hidden="true"></div>
+    <h1><a href="#"><span class="title-small">The</span> Advent Calendar</a></h1>
     <div id="player-bar" class="player-bar"></div>
   </header>
   <main id="app">

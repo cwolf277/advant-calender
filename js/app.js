@@ -60,7 +60,8 @@ function renderHeader() {
 
 // ---------------------------------------------------------------- home
 // Doors are scattered like a real advent calendar.
-const DOOR_ORDER = [7, 13, 2, 20, 10, 24, 5, 16, 1, 22, 11, 18, 3, 9, 14, 21, 6, 17, 12, 4, 19, 23, 8, 15];
+// (This order tiles with no gaps on both phone and computer layouts.)
+const DOOR_ORDER = [7, 17, 22, 15, 2, 6, 20, 11, 10, 14, 24, 13, 4, 9, 21, 23, 1, 3, 16, 12, 5, 18, 19, 8];
 
 function renderHome() {
   const main = document.getElementById('app');
@@ -87,26 +88,41 @@ function renderHome() {
             h('button', { class: 'btn small ghost', onclick: shareLink }, '🔗 Save my link'))));
 
   const grid = h('div', { class: 'calendar' });
-  for (const d of DOOR_ORDER) {
+  DOOR_ORDER.forEach((d, i) => {
     const unlocked = d <= S.day;
-    const opened = S.player && S.player.picks.some((p) => p.day === d);
+    const opened = !!(S.player && S.player.picks.some((p) => p.day === d));
     const hasContent = !!DAYS[d];
+    const inside = opened && d === 1
+      ? characterEl(S.player.character, S.player.accessory, 'door-character')
+      : h('span', { class: 'door-icon' }, opened ? (DAYS[d] && DAYS[d].door) || '⭐' : hasContent ? '🎁' : '🎀');
     const door = h('button', {
-      class: `door ${unlocked ? 'unlocked' : 'locked'} ${opened ? 'opened' : ''} ${d === S.day ? 'today' : ''}`,
+      class: ['door', `p${(i % 6) + 1}`, DOOR_SIZES[d] || '', unlocked ? 'unlocked' : 'locked', opened ? 'opened' : '', d === S.day ? 'today' : ''].join(' '),
       'aria-label': `Door ${d}${unlocked ? '' : ', opens ' + fmt(d)}`,
       onclick: () => {
-        if (!unlocked) return toast(`Door ${d} opens ${fmt(d)}. No peeking! 👀`);
-        location.hash = `#day-${d}`;
+        if (!unlocked) {
+          door.classList.remove('nope'); void door.offsetWidth; door.classList.add('nope');
+          return toast(`Door ${d} opens ${fmt(d)}. No peeking! 👀`);
+        }
+        if (opened || matchMedia('(prefers-reduced-motion: reduce)').matches) { location.hash = `#day-${d}`; return; }
+        door.classList.add('opening');
+        setTimeout(() => (location.hash = `#day-${d}`), 650);
       },
     },
-    h('span', { class: 'door-number' }, d),
-    opened ? h('span', { class: 'door-icon' }, (DAYS[d] && DAYS[d].door) || '⭐')
-      : unlocked ? h('span', { class: 'door-icon' }, hasContent ? '🎁' : '🎀') : h('span', { class: 'door-lock' }, fmt(d)));
+    h('span', { class: 'door-inside' }, inside),
+    h('span', { class: 'door-flap' },
+      h('span', { class: 'door-number' }, d),
+      !unlocked && h('span', { class: 'door-lock' }, `🔒 ${fmt(d)}`),
+      d === S.day && h('span', { class: 'door-today' }, 'Today!')));
     grid.append(door);
-  }
+  });
 
-  main.replaceChildren(intro, grid);
+  main.replaceChildren(intro, h('section', { class: 'board' },
+    h('div', { class: 'board-banner' }, h('span', {}, 'December')),
+    grid));
 }
+
+// A few doors are bigger, like a real advent calendar.
+const DOOR_SIZES = { 24: 'big', 1: 'tall', 6: 'tall', 15: 'tall', 12: 'wide', 18: 'wide' };
 
 function nextHint() {
   for (let d = 1; d <= S.day; d++) {
@@ -155,6 +171,7 @@ function renderDay(d) {
   }
   const body = cfg.render ? cfg.render(ctx) : renderChoiceDay(d, ctx);
   main.replaceChildren(back, h('div', { class: 'card day-card' },
+    h('div', { class: 'day-seal', 'aria-hidden': 'true' }, h('span', {}, d)),
     h('p', { class: 'day-kicker' }, `Day ${d}`),
     h('h2', {}, cfg.title),
     body));
@@ -189,6 +206,17 @@ function route() {
 }
 
 // ---------------------------------------------------------------- start
+(function makeSnow() {
+  const snow = document.querySelector('.snow');
+  if (!snow || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  for (let i = 0; i < 45; i++) {
+    const f = document.createElement('i');
+    const size = 3 + Math.random() * 6;
+    f.style.cssText = `left:${Math.random() * 100}%;width:${size}px;height:${size}px;opacity:${0.4 + Math.random() * 0.6};` +
+      `animation-duration:${8 + Math.random() * 10}s,${3 + Math.random() * 3}s;animation-delay:-${Math.random() * 18}s,-${Math.random() * 3}s;`;
+    snow.append(f);
+  }
+})();
 document.getElementById('exit-test').addEventListener('click', () => {
   store.set('advent_test', null);
   location.href = location.pathname;
