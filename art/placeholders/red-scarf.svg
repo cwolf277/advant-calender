@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000">
+<path d="M310 600 Q500 690 690 600 L700 660 Q500 760 300 660 Z" fill="#c81d25"/>
+<path d="M590 660 L640 860 L570 870 L540 680 Z" fill="#a8151c"/>
+<g stroke="#fff" stroke-width="10" opacity=".7"><path d="M360 640 L350 690 M450 665 L445 715 M550 665 L555 715 M640 640 L650 690"/></g>
+</svg>
