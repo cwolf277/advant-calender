@@ -1,0 +1,22 @@
+/* Styles for the online extras (leaderboard, countdown, personal link). Uses Molly's colours. */
+.ol-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 12px 0 4px; }
+.ol-btn {
+  font: 700 .95rem "Figtree", system-ui, sans-serif; cursor: pointer;
+  background: var(--red); color: var(--on-red, #fff); border: 2.5px solid #1a1a1a; border-radius: 999px;
+  padding: 7px 16px; box-shadow: 3px 3px 0 #1a1a1a;
+}
+.ol-btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #1a1a1a; }
+.ol-btn.ol-alt { background: var(--card); color: var(--ink); }
+.ol-count { text-align: center; margin: 12px 0 0; font-weight: 600; }
+.ol-count b { display: block; font: 600 1.35rem/1.2 "Fraunces", Georgia, serif; color: var(--green); }
+
+.ol-lb { width: 100%; background: var(--card); color: var(--ink); border: 3px solid #1a1a1a; border-radius: 18px; padding: 16px 14px 8px; box-shadow: 4px 4px 0 #1a1a1a; }
+.ol-lb h3 { margin: 0 0 10px; font: 600 1.6rem/1.1 "Fraunces", Georgia, serif; color: var(--red); text-align: center; }
+.ol-lb ol { list-style: none; margin: 0 0 12px; padding: 0; max-height: 60vh; overflow-y: auto; text-align: left; }
+.ol-lb li { display: flex; align-items: center; gap: 10px; padding: 8px 6px; border-bottom: 2px dashed var(--line); }
+.ol-lb li.me { background: color-mix(in srgb, var(--gold) 30%, transparent); border-radius: 10px; }
+.ol-lb .rk { width: 1.8em; text-align: center; font-weight: 800; }
+.ol-lb .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.ol-lb li b { color: var(--green); }
+.ol-lb .mini { flex-shrink: 0; }
+.ol-muted { justify-content: center; opacity: .7; border: 0 !important; }
