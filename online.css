@@ -20,3 +20,33 @@
 .ol-lb li b { color: var(--green); }
 .ol-lb .mini { flex-shrink: 0; }
 .ol-muted { justify-content: center; opacity: .7; border: 0 !important; }
+
+/* ---- daily trivia ---- */
+.ol-trivia {
+  width: 100%; display: flex; align-items: center; gap: 12px; margin: 14px 0 0; padding: 10px 14px; text-align: left; cursor: pointer;
+  background: var(--card); color: var(--ink); border: 2.5px solid #1a1a1a; border-radius: 16px; box-shadow: 3px 3px 0 #1a1a1a; font: inherit;
+}
+.ol-trivia:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #1a1a1a; }
+.ol-tq { flex-shrink: 0; width: 2.4rem; height: 2.4rem; display: grid; place-items: center; border-radius: 50%; background: var(--gold); border: 2.5px solid #1a1a1a; font: 700 1.4rem "Fraunces", Georgia, serif; color: #1a1a1a; }
+.ol-tt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.ol-tt b { font: 600 1.15rem/1.1 "Fraunces", Georgia, serif; }
+.ol-tt small { opacity: .8; }
+.ol-badge { flex-shrink: 0; min-width: 1.7rem; height: 1.7rem; padding: 0 6px; display: grid; place-items: center; border-radius: 999px; background: var(--red); color: #fff; font-weight: 800; border: 2px solid #1a1a1a; }
+.ol-done { color: var(--green); font-weight: 800; font-size: 1.3rem; }
+.ol-tv { text-align: center; }
+.ol-tday { margin: -4px 0 6px; font-weight: 700; color: var(--green); }
+.ol-q { font: 600 1.25rem/1.25 "Fraunces", Georgia, serif; margin: 0 0 12px; }
+.ol-opts { display: grid; gap: 8px; }
+.ol-opt { font: 600 1rem "Figtree", system-ui, sans-serif; padding: 11px 12px; border-radius: 12px; border: 2.5px solid #1a1a1a; background: var(--bg); color: var(--ink); cursor: pointer; box-shadow: 2px 2px 0 #1a1a1a; }
+.ol-opt:disabled { cursor: default; }
+.ol-opt.right { background: #9fdcb8; color: #1a1a1a; }
+.ol-opt.wrong { background: #f6a5ad; color: #1a1a1a; }
+.ol-opt.dim { opacity: .5; }
+.ol-res { margin: 12px 0 4px; font: 600 1.3rem "Fraunces", Georgia, serif; }
+.ol-res.yes { color: var(--green); }
+.ol-res.no { color: var(--red); }
+.ol-fact { margin: 6px 0 4px; padding: 10px 12px; border: 2px dashed var(--line); border-radius: 12px; text-align: left; }
+.ol-fact b { display: block; font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; color: var(--green); }
+.ol-tnav { display: flex; align-items: center; justify-content: space-between; margin: 12px 0 6px; font-weight: 700; }
+.ol-link { background: none; border: 0; color: var(--red); font: 700 .95rem "Figtree", system-ui, sans-serif; cursor: pointer; padding: 4px; }
+.ol-link:disabled { opacity: .3; cursor: default; }

@@ -61,6 +61,7 @@
       const r = await rpc('advent_register', { p_token: token || null, p_name: name, p_character: character, p_test: testKey });
       token = r.token;
       store.set(tokenKey, token);
+      await loadTrivia();
       await syncUp();
     } catch (e) { console.warn('register failed', e); }
   }
@@ -118,6 +119,7 @@
         }
       }
       ready = true;
+      await loadTrivia();
       if (!view) render();
       if (p) syncUp();
       else if (S.named) register(S.name, S.char);
@@ -133,6 +135,11 @@
       const ms = new Date(START.y, START.m, START.d) - new Date();
       const d = Math.max(0, Math.floor(ms / 864e5)), h = Math.max(0, Math.floor(ms / 36e5) % 24);
       parts.push(`<p class="ol-count">The first door opens December 1st<br><b>${d} day${d === 1 ? '' : 's'}, ${h} hour${h === 1 ? '' : 's'} to go</b></p>`);
+    }
+    if (trivia.length) {
+      const todo = trivia.filter((q) => !q.answered).length;
+      const today = trivia[0];
+      parts.push(`<button class="ol-trivia" onclick="ONLINE.trivia()"><span class="ol-tq">?</span><span class="ol-tt"><b>Daily trivia</b><small>${today.answered ? (todo ? `${todo} earlier question${todo === 1 ? '' : 's'} to catch up on` : 'All answered. New question tomorrow!') : 'A new question is waiting · +5 points'}</small></span>${todo ? `<span class="ol-badge">${todo}</span>` : '<span class="ol-done">✓</span>'}</button>`);
     }
     parts.push(`<div class="ol-row"><button class="ol-btn" onclick="ONLINE.leaderboard()">🏆 Leaderboard</button>${token ? '<button class="ol-btn ol-alt" onclick="ONLINE.shareLink()">🔗 Save my link</button>' : ''}</div>`);
     return parts.join('');
@@ -153,6 +160,51 @@
     }
   }
 
+  // ---- daily trivia (answers are checked on the server)
+  let trivia = []; // newest first
+  let tIdx = 0;
+  async function loadTrivia() {
+    try { trivia = await rpc('advent_trivia', { p_token: token || null, p_test: testKey }) || []; } catch (e) { trivia = []; }
+  }
+  function triviaHTML() {
+    const q = trivia[tIdx];
+    if (!q) return '<p>No questions yet!</p>';
+    const done = q.answered;
+    const opts = q.choices.map((c, i) => {
+      let cls = '';
+      if (done) cls = i === q.answer ? ' right' : (i === q.choice ? ' wrong' : ' dim');
+      return `<button class="ol-opt${cls}" ${done ? 'disabled' : `onclick="ONLINE.answer(${q.day},${i})"`}>${esc(c)}</button>`;
+    }).join('');
+    const result = done ? `<p class="ol-res ${q.correct ? 'yes' : 'no'}">${q.correct ? '🎉 Correct! +5 points' : 'Not quite!'}</p><p class="ol-fact"><b>Fun fact</b>${esc(q.fact)}</p>` : '';
+    const nav = trivia.length > 1 ? `<div class="ol-tnav"><button class="ol-link" ${tIdx >= trivia.length - 1 ? 'disabled' : ''} onclick="ONLINE.tnav(1)">← Earlier</button><span>Day ${q.day}</span><button class="ol-link" ${tIdx === 0 ? 'disabled' : ''} onclick="ONLINE.tnav(-1)">Later →</button></div>` : '';
+    return `<h3>Daily trivia</h3><p class="ol-tday">${tIdx === 0 ? 'Today’s question' : 'Dec ' + q.day}</p><p class="ol-q">${esc(q.question)}</p><div class="ol-opts">${opts}</div>${result}${nav}`;
+  }
+  function trivia_() {
+    if (!token) { toast('Meet your character on Day 1 first!'); return; }
+    const firstTodo = trivia.findIndex((q) => !q.answered);
+    tIdx = firstTodo >= 0 ? firstTodo : 0;
+    modal(`<div class="ol-lb ol-tv" id="ol-tv">${triviaHTML()}</div>`);
+  }
+  function tnav(d) {
+    tIdx = Math.max(0, Math.min(trivia.length - 1, tIdx + d));
+    const el = document.getElementById('ol-tv'); if (el) el.innerHTML = triviaHTML();
+  }
+  let answering = false;
+  async function answer(day, choice) {
+    if (answering) return;
+    answering = true;
+    try {
+      const r = await rpc('advent_trivia_answer', { p_token: token, p_day: day, p_choice: choice, p_test: testKey });
+      const q = trivia.find((x) => x.day === day);
+      Object.assign(q, { answered: true, choice, correct: r.correct, answer: r.answer, fact: r.fact });
+      if (r.correct) { S.pts += 5; save(); toast('+5 points!'); confetti(); }
+      const el = document.getElementById('ol-tv'); if (el) el.innerHTML = triviaHTML();
+      if (!view) render();
+    } catch (e) {
+      toast(e.message);
+    } finally { answering = false; }
+  }
+
   async function shareLink() {
     const url = `${location.origin}${location.pathname}?me=${token}`;
     try {
@@ -163,5 +215,5 @@
     }
   }
 
-  window.ONLINE = { isOpen, testMode: () => !!testKey, register, award, save, init, homeExtras, leaderboard, shareLink, get ready() { return ready; } };
+  window.ONLINE = { trivia: trivia_, tnav, answer, isOpen, testMode: () => !!testKey, register, award, save, init, homeExtras, leaderboard, shareLink, get ready() { return ready; } };
 })();
