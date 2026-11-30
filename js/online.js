@@ -61,7 +61,7 @@
       const r = await rpc('advent_register', { p_token: token || null, p_name: name, p_character: character, p_test: testKey });
       token = r.token;
       store.set(tokenKey, token);
-      await loadTrivia();
+      await Promise.all([loadTrivia(), loadEmoji()]);
       await syncUp();
     } catch (e) { console.warn('register failed', e); }
   }
@@ -119,7 +119,7 @@
         }
       }
       ready = true;
-      await loadTrivia();
+      await Promise.all([loadTrivia(), loadEmoji()]);
       if (!view) render();
       if (p) syncUp();
       else if (S.named) register(S.name, S.char);
@@ -140,6 +140,11 @@
       const todo = trivia.filter((q) => !q.answered).length;
       const today = trivia[0];
       parts.push(`<button class="ol-trivia" onclick="ONLINE.trivia()"><span class="ol-tq">?</span><span class="ol-tt"><b>Daily trivia</b><small>${today.answered ? (todo ? `${todo} earlier question${todo === 1 ? '' : 's'} to catch up on` : 'All answered. New question tomorrow!') : 'A new question is waiting · +5 points'}</small></span>${todo ? `<span class="ol-badge">${todo}</span>` : '<span class="ol-done">✓</span>'}</button>`);
+    }
+    if (emojis.length) {
+      const todo = emojis.filter((q) => !q.done).length;
+      const today = emojis[0];
+      parts.push(`<button class="ol-trivia" onclick="ONLINE.emoji()"><span class="ol-tq ol-eq">🎬</span><span class="ol-tt"><b>Guess the emoji</b><small>${today.done ? (todo ? `${todo} earlier puzzle${todo === 1 ? '' : 's'} to catch up on` : 'All done. New puzzle tomorrow!') : 'Name the movie or song · +5 points'}</small></span>${todo ? `<span class="ol-badge">${todo}</span>` : '<span class="ol-done">✓</span>'}</button>`);
     }
     parts.push(`<div class="ol-row"><button class="ol-btn" onclick="ONLINE.leaderboard()">🏆 Leaderboard</button>${token ? '<button class="ol-btn ol-alt" onclick="ONLINE.shareLink()">🔗 Save my link</button>' : ''}</div>`);
     return parts.join('');
@@ -205,6 +210,59 @@
     } finally { answering = false; }
   }
 
+  // ---- guess the emoji (guesses are checked on the server, 3 tries each)
+  let emojis = []; // newest first
+  let eIdx = 0;
+  async function loadEmoji() {
+    try { emojis = await rpc('advent_emoji', { p_token: token || null, p_test: testKey }) || []; } catch (e) { emojis = []; }
+  }
+  function emojiHTML(msg) {
+    const q = emojis[eIdx];
+    if (!q) return '<p>No puzzles yet!</p>';
+    const left = 3 - q.tries;
+    const past = q.guesses.filter((g, i) => !(q.solved && i === q.guesses.length - 1))
+      .map((g) => `<li>✗ ${esc(g)}</li>`).join('');
+    let body;
+    if (q.done) {
+      body = `<p class="ol-res ${q.solved ? 'yes' : 'no'}">${q.solved ? '🎉 You got it! +5 points' : 'Out of tries!'}</p><p class="ol-ans">${esc(q.answer)}</p>`;
+    } else {
+      body = `<form class="ol-guess" onsubmit="ONLINE.guess(${q.day});return false"><input id="ol-gi" maxlength="80" autocomplete="off" autocapitalize="words" placeholder="Type the ${esc(q.category.toLowerCase())} name"><button class="ol-btn" type="submit">Guess</button></form>
+        <p class="ol-left">${left} ${left === 1 ? 'try' : 'tries'} left${msg ? ` · <span class="ol-miss">${esc(msg)}</span>` : ''}</p>`;
+    }
+    const nav = emojis.length > 1 ? `<div class="ol-tnav"><button class="ol-link" ${eIdx >= emojis.length - 1 ? 'disabled' : ''} onclick="ONLINE.enav(1)">← Earlier</button><span>Day ${q.day}</span><button class="ol-link" ${eIdx === 0 ? 'disabled' : ''} onclick="ONLINE.enav(-1)">Later →</button></div>` : '';
+    return `<h3>Guess the emoji</h3><p class="ol-tday">${eIdx === 0 ? 'Today’s puzzle' : 'Dec ' + q.day} · ${esc(q.category)}</p><p class="ol-clue">${q.clue}</p>${past ? `<ul class="ol-past">${past}</ul>` : ''}${body}${nav}`;
+  }
+  function drawEmoji(msg) {
+    const el = document.getElementById('ol-em'); if (!el) return;
+    el.innerHTML = emojiHTML(msg);
+    const i = document.getElementById('ol-gi'); if (i) i.focus({ preventScroll: true });
+  }
+  function emoji_() {
+    if (!token) { toast('Meet your character on Day 1 first!'); return; }
+    const firstTodo = emojis.findIndex((q) => !q.done);
+    eIdx = firstTodo >= 0 ? firstTodo : 0;
+    modal(`<div class="ol-lb ol-tv" id="ol-em">${emojiHTML()}</div>`);
+  }
+  function enav(d) { eIdx = Math.max(0, Math.min(emojis.length - 1, eIdx + d)); drawEmoji(); }
+  let guessing = false;
+  async function guess(day) {
+    const input = document.getElementById('ol-gi');
+    const text = input ? input.value.trim() : '';
+    if (!text) { toast('Type a guess first!'); return; }
+    if (guessing) return;
+    guessing = true;
+    try {
+      const r = await rpc('advent_emoji_guess', { p_token: token, p_day: day, p_guess: text, p_test: testKey });
+      const q = emojis.find((x) => x.day === day);
+      q.tries = r.tries; q.solved = r.correct; q.done = r.done; q.answer = r.answer; q.guesses = q.guesses.concat(text);
+      if (r.correct) { S.pts += 5; save(); toast('+5 points!'); confetti(); }
+      drawEmoji(r.correct || r.done ? '' : 'Not quite, try again!');
+      if (!view) render();
+    } catch (e) {
+      toast(e.message);
+    } finally { guessing = false; }
+  }
+
   async function shareLink() {
     const url = `${location.origin}${location.pathname}?me=${token}`;
     try {
@@ -215,5 +273,5 @@
     }
   }
 
-  window.ONLINE = { trivia: trivia_, tnav, answer, isOpen, testMode: () => !!testKey, register, award, save, init, homeExtras, leaderboard, shareLink, get ready() { return ready; } };
+  window.ONLINE = { emoji: emoji_, enav, guess, trivia: trivia_, tnav, answer, isOpen, testMode: () => !!testKey, register, award, save, init, homeExtras, leaderboard, shareLink, get ready() { return ready; } };
 })();

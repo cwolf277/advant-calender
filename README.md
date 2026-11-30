@@ -16,6 +16,9 @@ compete on a shared leaderboard.
   - **Daily trivia:** a new Christmas question each day, +5 points if correct. Questions,
     answers and fun facts live in the database table `advent.trivia` (answers are never sent
     to the page until someone has answered).
+  - **Guess the emoji:** a daily emoji clue for a Christmas movie or song, 3 tries,
+    +5 points if solved. Puzzles and accepted answers live in `advent.emoji` (`aliases`
+    lists every spelling that counts).
 - **Database:** Supabase (`advent` schema in the nine-hours project), reached only
   through the `advent_*` functions, which check dates and cap points.
 - Hosted free on GitHub Pages. No build step.
