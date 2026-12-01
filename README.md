@@ -13,6 +13,7 @@ compete on a shared leaderboard.
   - doors unlock by the server’s date (Toronto time), so nobody can peek early
   - points are recorded online for the shared **leaderboard**
   - progress is saved online; **Save my link** lets someone continue on another device
+  - **The Puzzle Shed:** a little shed beside the house holds the daily bonus puzzles:
   - **Daily trivia:** a new Christmas question each day, +5 points if correct. Questions,
     answers and fun facts live in the database table `advent.trivia` (answers are never sent
     to the page until someone has answered).

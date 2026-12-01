@@ -136,16 +136,6 @@
       const d = Math.max(0, Math.floor(ms / 864e5)), h = Math.max(0, Math.floor(ms / 36e5) % 24);
       parts.push(`<p class="ol-count">The first door opens December 1st<br><b>${d} day${d === 1 ? '' : 's'}, ${h} hour${h === 1 ? '' : 's'} to go</b></p>`);
     }
-    if (trivia.length) {
-      const todo = trivia.filter((q) => !q.answered).length;
-      const today = trivia[0];
-      parts.push(`<button class="ol-trivia" onclick="ONLINE.trivia()"><span class="ol-tq">?</span><span class="ol-tt"><b>Daily trivia</b><small>${today.answered ? (todo ? `${todo} earlier question${todo === 1 ? '' : 's'} to catch up on` : 'All answered. New question tomorrow!') : 'A new question is waiting · +5 points'}</small></span>${todo ? `<span class="ol-badge">${todo}</span>` : '<span class="ol-done">✓</span>'}</button>`);
-    }
-    if (emojis.length) {
-      const todo = emojis.filter((q) => !q.done).length;
-      const today = emojis[0];
-      parts.push(`<button class="ol-trivia" onclick="ONLINE.emoji()"><span class="ol-tq ol-eq">🎬</span><span class="ol-tt"><b>Guess the emoji</b><small>${today.done ? (todo ? `${todo} earlier puzzle${todo === 1 ? '' : 's'} to catch up on` : 'All done. New puzzle tomorrow!') : 'Name the movie or song · +5 points'}</small></span>${todo ? `<span class="ol-badge">${todo}</span>` : '<span class="ol-done">✓</span>'}</button>`);
-    }
     parts.push(`<div class="ol-row"><button class="ol-btn" onclick="ONLINE.leaderboard()">🏆 Leaderboard</button>${token ? '<button class="ol-btn ol-alt" onclick="ONLINE.shareLink()">🔗 Save my link</button>' : ''}</div>`);
     return parts.join('');
   }
@@ -163,6 +153,36 @@
       const list = document.getElementById('ol-list');
       if (list) list.innerHTML = '<li class="ol-muted">Couldn’t load the leaderboard. Check your connection.</li>';
     }
+  }
+
+  // ---- the Puzzle Shed: a little shed beside the house holding the daily bonus puzzles
+  const todoCount = () => trivia.filter((q) => !q.answered).length + emojis.filter((q) => !q.done).length;
+  const SHED_SVG = `<svg viewBox="0 0 200 190" aria-hidden="true"><g filter="url(#handS)" stroke="#1a1a1a" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M28 92 L100 30 L172 92 Z" fill="#b8323f"/>
+    <path d="M40 84 Q70 62 100 40 Q130 62 160 84 Q140 78 128 86 Q114 74 100 82 Q86 72 72 84 Q58 76 40 84 Z" fill="#fff"/>
+    <rect x="42" y="90" width="116" height="84" fill="#5f8f6b"/>
+    <path d="M42 112 H158 M42 134 H158 M42 156 H158" stroke-width="3" opacity=".55"/>
+    <rect x="80" y="112" width="40" height="62" rx="4" fill="#f4b942"/>
+    <circle cx="112" cy="146" r="3.5" fill="#1a1a1a"/>
+    <rect x="50" y="102" width="22" height="20" fill="#cfe6f5"/>
+    <rect x="128" y="102" width="22" height="20" fill="#cfe6f5"/>
+    <path d="M8 178 Q100 166 192 178" fill="none" stroke-width="5"/>
+  </g><text x="100" y="152" text-anchor="middle" font-family="Fraunces, Georgia, serif" font-weight="700" font-size="34" fill="#1a1a1a">?</text></svg>`;
+  function shed() {
+    if (!trivia.length && !emojis.length) return '';
+    const n = todoCount();
+    return `<button class="ol-shed" onclick="ONLINE.openShed()" aria-label="Puzzle shed${n ? `, ${n} puzzle${n === 1 ? '' : 's'} waiting` : ''}">${SHED_SVG}<span class="ol-sign">Puzzle Shed</span>${n ? `<span class="ol-badge ol-shed-badge">${n}</span>` : ''}</button>`;
+  }
+  function shedHTML() {
+    const tTodo = trivia.filter((q) => !q.answered).length, eTodo = emojis.filter((q) => !q.done).length;
+    const row = (fn, icon, title, sub, todo) => `<button class="ol-trivia" onclick="closeModal();ONLINE.${fn}()"><span class="ol-tq${icon === '?' ? '' : ' ol-eq'}">${icon}</span><span class="ol-tt"><b>${title}</b><small>${sub}</small></span>${todo ? `<span class="ol-badge">${todo}</span>` : '<span class="ol-done">✓</span>'}</button>`;
+    return `<div class="ol-lb ol-tv"><h3>The Puzzle Shed</h3><p class="ol-tday">Bonus points, a new puzzle every day</p>
+      ${row('trivia', '?', 'Daily trivia', tTodo ? `${tTodo} question${tTodo === 1 ? '' : 's'} waiting · +5 each` : 'All answered. New one tomorrow!', tTodo)}
+      ${row('emoji', '🎬', 'Guess the emoji', eTodo ? `${eTodo} puzzle${eTodo === 1 ? '' : 's'} waiting · +5 each` : 'All solved. New one tomorrow!', eTodo)}</div>`;
+  }
+  function openShed() {
+    if (!token) { toast('Meet your character on Day 1 first!'); return; }
+    modal(shedHTML());
   }
 
   // ---- daily trivia (answers are checked on the server)
@@ -273,5 +293,5 @@
     }
   }
 
-  window.ONLINE = { emoji: emoji_, enav, guess, trivia: trivia_, tnav, answer, isOpen, testMode: () => !!testKey, register, award, save, init, homeExtras, leaderboard, shareLink, get ready() { return ready; } };
+  window.ONLINE = { shed, openShed, emoji: emoji_, enav, guess, trivia: trivia_, tnav, answer, isOpen, testMode: () => !!testKey, register, award, save, init, homeExtras, leaderboard, shareLink, get ready() { return ready; } };
 })();
