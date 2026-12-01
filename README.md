@@ -22,7 +22,8 @@ compete on a shared leaderboard.
     lists every spelling that counts).
 - **Database:** Supabase (`advent` schema in the nine-hours project), reached only
   through the `advent_*` functions, which check dates and cap points.
-- Hosted free on GitHub Pages. No build step.
+- **Live at https://moodles-advent.vercel.app** (Vercel, deploys automatically from `main`).
+  Backup copy on GitHub Pages: https://cwolf277.github.io/advant-calender/. No build step.
 
 ## Testing
 
