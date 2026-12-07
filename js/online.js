@@ -45,6 +45,9 @@
     return data;
   }
 
+  // Write the game's progress to this device (Molly's save() is named the same as ours, so call storage directly).
+  function persist() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* ignore */ } }
+
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const hasProgress = (st) => !!(st && (st.named || st.pts > 0 || Object.keys(st.done || {}).length));
 
@@ -71,8 +74,9 @@
     if (awarded.has(key)) return;
     if (!token) { if (S.named) await register(S.name, S.char); if (!token) return; }
     try {
-      await rpc('advent_award', { p_token: token, p_key: key, p_points: points, p_test: testKey });
+      const r = await rpc('advent_award', { p_token: token, p_key: key, p_points: points, p_test: testKey });
       awarded.add(key);
+      if (r && typeof r.total === 'number' && r.total !== S.pts) { S.pts = r.total; persist(); if (!view) render(); }
     } catch (e) { console.warn('award failed (will retry next visit)', key, e); }
   }
 
@@ -118,6 +122,8 @@
           if (restoring) toast(`Welcome back, ${S.name || 'friend'}!`);
         }
       }
+      // The server's total is always right (it includes puzzle points); show that on this device too.
+      if (p && typeof p.points === 'number' && p.points !== S.pts) { S.pts = p.points; persist(); save(); }
       ready = true;
       await Promise.all([loadTrivia(), loadEmoji()]);
       if (!view) render();
@@ -222,7 +228,7 @@
       const r = await rpc('advent_trivia_answer', { p_token: token, p_day: day, p_choice: choice, p_test: testKey });
       const q = trivia.find((x) => x.day === day);
       Object.assign(q, { answered: true, choice, correct: r.correct, answer: r.answer, fact: r.fact });
-      if (r.correct) { S.pts += 5; save(); toast('+5 points!'); confetti(); }
+      if (r.correct) { S.pts = typeof r.total === 'number' ? r.total : S.pts + 5; persist(); save(); toast('+5 points!'); confetti(); }
       const el = document.getElementById('ol-tv'); if (el) el.innerHTML = triviaHTML();
       if (!view) render();
     } catch (e) {
@@ -275,7 +281,7 @@
       const r = await rpc('advent_emoji_guess', { p_token: token, p_day: day, p_guess: text, p_test: testKey });
       const q = emojis.find((x) => x.day === day);
       q.tries = r.tries; q.solved = r.correct; q.done = r.done; q.answer = r.answer; q.guesses = q.guesses.concat(text);
-      if (r.correct) { S.pts += 5; save(); toast('+5 points!'); confetti(); }
+      if (r.correct) { S.pts = typeof r.total === 'number' ? r.total : S.pts + 5; persist(); save(); toast('+5 points!'); confetti(); }
       drawEmoji(r.correct || r.done ? '' : 'Not quite, try again!');
       if (!view) render();
     } catch (e) {
